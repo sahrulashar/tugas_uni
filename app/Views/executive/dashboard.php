@@ -266,7 +266,7 @@ const NAMA_BULAN = {
 //  NAVIGATION DATA
 // ─────────────────────────────────────────────────────────────────
 const NAV = [
-  { label: 'Executive Dashboard', icon: 'LayoutDashboard', href: '/46124026/dashboard' },
+  { label: 'Dashboard Awal', icon: 'Home', href: '/46124026' },
   {
     label: 'Kas Keluar',
     icon: 'ArrowUpFromLine',
@@ -936,9 +936,341 @@ function PrintReport({ kpis, trends, pivotCoa, pareto, suppliers, kasSaldo = {},
 }
 
 // ─────────────────────────────────────────────────────────────────
+//  ENGINE INTERPRETASI GRAFIK OTOMATIS (5 GRAFIK ANALITIK)
+// ─────────────────────────────────────────────────────────────────
+function formatPeriodeId(periodeStr) {
+  const parts = String(periodeStr || '').split('-');
+  const m = Number(parts[1]);
+  return `${NAMA_BULAN[m] || parts[1] || '-'} ${parts[0] || ''}`.trim();
+}
+
+function buildChartInterpretations({ trends = {}, pivotCoa = {}, pareto = {}, suppliers = {}, kasSaldo = {}, year }) {
+  const num = (v) => Number(v || 0);
+  const pctStr = (v) => `${num(v).toFixed(1)}%`;
+
+  // 1. Interpretasi Grafik 1 — Arus Kas Bulanan
+  const trendRows = trends.raw || [];
+  const cfSum = trends.summary || {};
+  let cashflow;
+  if (!trendRows.length) {
+    cashflow = {
+      tone: 'slate',
+      status: 'Belum Ada Data',
+      summary: `Belum terdapat catatan transaksi kas masuk maupun kas keluar (BKK) pada tahun ${year}.`,
+      highlights: [],
+      recommendation: 'Lakukan pencatatan penjualan kasir (POS) atau Bukti Kas Keluar (BKK), atau gunakan Lab Praktikum P10 untuk menyuntikkan dataset simulasi.',
+    };
+  } else {
+    const totalMasuk = num(cfSum.total_masuk);
+    const totalKeluar = num(cfSum.total_keluar);
+    const totalNet = num(cfSum.total_net);
+    const surplusBln = num(cfSum.bulan_surplus);
+    const defisitBln = num(cfSum.bulan_defisit);
+    const rasioKeluar = totalMasuk > 0 ? (totalKeluar / totalMasuk) * 100 : (totalKeluar > 0 ? 100 : 0);
+
+    const bestMonth = trendRows.reduce((best, r) => (num(r.net_cashflow) > num(best.net_cashflow) ? r : best), trendRows[0]);
+    const worstMonth = trendRows.reduce((worst, r) => (num(r.net_cashflow) < num(worst.net_cashflow) ? r : worst), trendRows[0]);
+    const lastMonth = trendRows[trendRows.length - 1];
+    const momRev = lastMonth.revenue_mom_pct !== null && lastMonth.revenue_mom_pct !== undefined ? num(lastMonth.revenue_mom_pct) : null;
+
+    const isSurplus = totalNet >= 0;
+    cashflow = {
+      tone: isSurplus ? (defisitBln > 0 ? 'amber' : 'emerald') : 'rose',
+      status: isSurplus ? (defisitBln > 0 ? 'Surplus (Ada Bulan Defisit)' : 'Arus Kas Surplus Sehat') : 'Arus Kas Defisit',
+      summary:
+        `Sepanjang ${cfSum.bulan_aktif} bulan aktif di tahun ${year}, kas masuk tercatat sebesar ${formatRupiah(totalMasuk)} dibandingkan kas keluar ${formatRupiah(totalKeluar)}, menghasilkan arus kas bersih ${formatRupiah(totalNet)} (${isSurplus ? 'surplus' : 'defisit'}). ` +
+        `Puncak kinerja bersih terjadi pada ${formatPeriodeId(bestMonth.periode)} (${formatRupiah(bestMonth.net_cashflow)}), ` +
+        (num(worstMonth.net_cashflow) < 0
+          ? `sedangkan defisit terdalam terjadi pada ${formatPeriodeId(worstMonth.periode)} (${formatRupiah(worstMonth.net_cashflow)}). `
+          : `dengan bulan terendah pada ${formatPeriodeId(worstMonth.periode)} (${formatRupiah(worstMonth.net_cashflow)}). `) +
+        `Saldo kas kumulatif berjalan hingga ${formatPeriodeId(lastMonth.periode)} berada di ${formatRupiah(lastMonth.running_cash_balance)}` +
+        (momRev !== null ? ` (pertumbuhan kas masuk MoM terakhir ${momRev >= 0 ? '+' : ''}${momRev.toFixed(1)}%).` : '.'),
+      highlights: [
+        { label: 'Rasio Keluar / Masuk', value: totalMasuk > 0 ? pctStr(rasioKeluar) : 'N/A' },
+        { label: 'Bulan Surplus / Defisit', value: `${surplusBln} / ${defisitBln} bln` },
+        { label: 'Saldo Kumulatif Akhir', value: formatRupiah(lastMonth.running_cash_balance) },
+      ],
+      recommendation: !isSurplus
+        ? 'Pengeluaran kas melampaui penerimaan penjualan. Segera evaluasi prioritas BKK non-esensial dan dorong percepatan omset kas masuk.'
+        : defisitBln > 0
+          ? `Meski tahunan surplus, terdapat ${defisitBln} bulan defisit. Sinkronkan jadwal pembayaran BKK besar dengan periode penerimaan kas tinggi agar arus kas tetap mulus.`
+          : 'Likuiditas operasional terjaga positif di seluruh bulan aktif. Pertahankan disiplin rasio pengeluaran terhadap penerimaan kas.',
+    };
+  }
+
+  // 2. Interpretasi Grafik 2 — Pengeluaran per Kategori Akun (COA)
+  const coaRows = pivotCoa.raw || [];
+  const totalCoa = num(pivotCoa.total_all);
+  let coa;
+  if (!coaRows.length || totalCoa <= 0) {
+    coa = {
+      tone: 'slate',
+      status: 'Belum Ada Pengeluaran',
+      summary: `Belum ada distribusi pengeluaran BKK berdasarkan akun COA pada tahun ${year}.`,
+      highlights: [],
+      recommendation: 'Catat transaksi BKK untuk melihat proporsi pengeluaran per akun biaya.',
+    };
+  } else {
+    const top1 = coaRows[0];
+    const top2 = coaRows[1] || null;
+    const share1 = (num(top1.total_tahunan) / totalCoa) * 100;
+    const shareTop2 = top2 ? ((num(top1.total_tahunan) + num(top2.total_tahunan)) / totalCoa) * 100 : share1;
+
+    const qTotals = [
+      { q: 'Q1 (Jan–Mar)', v: coaRows.reduce((a, r) => a + num(r.q1_expense), 0) },
+      { q: 'Q2 (Apr–Jun)', v: coaRows.reduce((a, r) => a + num(r.q2_expense), 0) },
+      { q: 'Q3 (Jul–Sep)', v: coaRows.reduce((a, r) => a + num(r.q3_expense), 0) },
+      { q: 'Q4 (Okt–Des)', v: coaRows.reduce((a, r) => a + num(r.q4_expense), 0) },
+    ];
+    const peakQ = qTotals.reduce((best, cur) => (cur.v > best.v ? cur : best), qTotals[0]);
+    const isHighConc = share1 >= 50;
+    const isModConc = share1 >= 30 && share1 < 50;
+
+    coa = {
+      tone: isHighConc ? 'amber' : (isModConc ? 'blue' : 'emerald'),
+      status: isHighConc ? 'Konsentrasi Biaya Tinggi' : (isModConc ? 'Konsentrasi Moderat' : 'Terdistribusi Merata'),
+      summary:
+        `Total pengeluaran kas tahun ${year} sebesar ${formatRupiah(totalCoa)} tersebar di ${coaRows.length} akun COA. ` +
+        `Pos dominan adalah ${top1.kode_coa} — ${top1.nama_coa} (${top1.tipe}) sebesar ${formatRupiah(top1.total_tahunan)} (${pctStr(share1)} dari total). ` +
+        (top2 ? `Bersama akun #2 (${top2.nama_coa}), keduanya menyerap ${pctStr(shareTop2)} anggaran kas. ` : '') +
+        `Puncak realisasi pengeluaran terjadi pada ${peakQ.q} senilai ${formatRupiah(peakQ.v)}.`,
+      highlights: [
+        { label: 'Pos Terbesar (#1)', value: `${top1.kode_coa} (${pctStr(share1)})` },
+        { label: 'Kuartal Puncak', value: peakQ.q },
+        { label: 'Jumlah Akun Aktif', value: `${coaRows.length} akun` },
+      ],
+      recommendation: isHighConc
+        ? `Lebih dari separuh arus kas keluar terpusat pada akun ${top1.nama_coa}. Lakukan review berkala terhadap efisiensi dan kewajaran pos tersebut.`
+        : 'Distribusi pengeluaran antar-pos akun relatif terkendali. Pantau konsistensi realisasi kuartalan terhadap pagu anggaran.',
+    };
+  }
+
+  // 3. Interpretasi Grafik 3 — Pareto Profitabilitas Produk
+  const paretoRows = pareto.raw || [];
+  let paretoInfo;
+  if (!paretoRows.length) {
+    paretoInfo = {
+      tone: 'slate',
+      status: 'Belum Ada Penjualan',
+      summary: 'Belum terdapat data penjualan produk yang cukup untuk menyusun analisis Pareto profitabilitas.',
+      highlights: [],
+      recommendation: 'Lakukan transaksi melalui menu Kasir Penjualan (POS) untuk menghasilkan analisis kontribusi laba produk.',
+    };
+  } else {
+    const topProd = paretoRows[0];
+    const topMargin = num(topProd.total_omset) > 0 ? (num(topProd.total_laba_kotor) / num(topProd.total_omset)) * 100 : 0;
+    const lastShown = paretoRows[paretoRows.length - 1];
+    const cumLast = num(lastShown.cumulative_profit_pct);
+    const countTo80 = paretoRows.findIndex((r) => num(r.cumulative_profit_pct) >= 80) + 1;
+
+    const withMargin = paretoRows.map((r) => ({
+      ...r,
+      marginPct: num(r.total_omset) > 0 ? (num(r.total_laba_kotor) / num(r.total_omset)) * 100 : 0,
+    }));
+    const bestMargin = withMargin.reduce((a, b) => (b.marginPct > a.marginPct ? b : a), withMargin[0]);
+    const isParetoStrong = num(topProd.cumulative_profit_pct) >= 40 || (countTo80 > 0 && countTo80 <= 3);
+
+    paretoInfo = {
+      tone: isParetoStrong ? 'indigo' : 'emerald',
+      status: isParetoStrong ? 'Dominasi Produk Unggulan' : 'Kontribusi Laba Merata',
+      summary:
+        `Produk #1 penyumbang laba kotor terbesar adalah ${topProd.nama_barang} (${topProd.kategori}) dengan laba ${formatRupiah(topProd.total_laba_kotor)} dari omset ${formatRupiah(topProd.total_omset)} (${topProd.total_unit_terjual} unit terjual, margin ${pctStr(topMargin)}). ` +
+        `Top-${paretoRows.length} produk yang ditampilkan menyumbang kumulatif ${pctStr(cumLast)} terhadap seluruh laba kotor` +
+        (countTo80 > 0 ? `, dengan ambang Pareto ≥ 80% sudah tercapai hanya oleh ${countTo80} produk teratas.` : '.') +
+        ` Margin persentase tertinggi diraih oleh ${bestMargin.nama_barang} (${pctStr(bestMargin.marginPct)}).`,
+      highlights: [
+        { label: 'Produk #1', value: `${topProd.kode_barang} (${pctStr(topProd.cumulative_profit_pct)})` },
+        { label: 'Kumulatif Top-' + paretoRows.length, value: pctStr(cumLast) },
+        { label: 'Margin Tertinggi', value: pctStr(bestMargin.marginPct) },
+      ],
+      recommendation: `Prioritaskan ketersediaan stok dan promosi untuk ${topProd.nama_barang} agar tidak terjadi stock-out, serta tinjau ulang HPP/harga jual produk dengan margin lebih tipis.`,
+    };
+  }
+
+  // 4. Interpretasi Grafik 4 — Konsentrasi Pembayaran Supplier
+  const supRows = suppliers.raw || [];
+  const totalSup = num(suppliers.total_all);
+  let supplierInfo;
+  if (!supRows.length || totalSup <= 0) {
+    supplierInfo = {
+      tone: 'slate',
+      status: 'Belum Ada Pembayaran',
+      summary: `Belum ada pembayaran BKK yang terhubung ke dokumen rencana beli supplier pada tahun ${year}.`,
+      highlights: [],
+      recommendation: 'Hubungkan detail BKK dengan Rencana Beli (Aktivitas 1) agar konsentrasi belanja vendor dapat dipantau.',
+    };
+  } else {
+    const top1 = supRows[0];
+    const share1 = num(top1.share_pengeluaran_pct);
+    const top3Share = supRows.slice(0, 3).reduce((a, r) => a + num(r.share_pengeluaran_pct), 0);
+    const riskHigh = share1 >= 50;
+    const riskMod = share1 >= 30 && share1 < 50;
+
+    supplierInfo = {
+      tone: riskHigh ? 'rose' : (riskMod ? 'amber' : 'emerald'),
+      status: riskHigh ? 'Risiko Ketergantungan Tinggi' : (riskMod ? 'Konsentrasi Vendor Moderat' : 'Terdiversifikasi Baik'),
+      summary:
+        `Total pembayaran riil via BKK kepada ${suppliers.total_supplier || supRows.length} supplier di tahun ${year} mencapai ${formatRupiah(totalSup)}. ` +
+        `Supplier dominan adalah ${top1.nama_supplier} (${top1.kode_supplier}) yang menerima ${formatRupiah(top1.total_pengeluaran)} dari ${top1.total_transaksi} dokumen BKK, setara ${pctStr(share1)} total pembayaran. ` +
+        `Secara agregat, 3 supplier teratas menguasai ${pctStr(top3Share)} porsi belanja pengadaan` +
+        (suppliers.jumlah_lainnya > 0 ? `, sementara ${suppliers.jumlah_lainnya} supplier lainnya menyumbang ${pctStr(suppliers.share_lainnya_pct)}.` : '.'),
+      highlights: [
+        { label: 'Vendor Dominan (#1)', value: `${top1.kode_supplier} (${pctStr(share1)})` },
+        { label: 'Pangsa Top-3 Vendor', value: pctStr(top3Share) },
+        { label: 'Total Vendor Dibayar', value: `${suppliers.total_supplier || supRows.length} supplier` },
+      ],
+      recommendation: riskHigh
+        ? `Ketergantungan pada ${top1.nama_supplier} melebihi 50%. Siapkan pemasok alternatif (dual-sourcing) dan negosiasikan termin/diskon volume untuk menekan risiko pasokan.`
+        : riskMod
+          ? `Manfaatkan posisi belanja besar pada ${top1.nama_supplier} untuk negosiasi harga kontrak dan termin pembayaran yang lebih menguntungkan.`
+          : 'Belanja pengadaan tersebar sehat antar beberapa pemasok sehingga risiko gangguan rantai pasok tetap rendah.',
+    };
+  }
+
+  // 5. Interpretasi Grafik 5 — Komposisi Saldo Akun Kas & Bank
+  const kasRows = kasSaldo.raw || [];
+  let kasInfo;
+  if (!kasRows.length) {
+    kasInfo = {
+      tone: 'slate',
+      status: 'Belum Ada Akun Kas',
+      summary: 'Belum ditemukan akun COA kategori kas/bank yang aktif pada database.',
+      highlights: [],
+      recommendation: 'Tambahkan akun Kas/Bank aktif pada menu Master Chart of Accounts (COA).',
+    };
+  } else {
+    const totalSaldo = num(kasSaldo.total_saldo);
+    const totalPositif = kasRows.reduce((a, r) => a + (num(r.saldo_akhir) > 0 ? num(r.saldo_akhir) : 0), 0);
+    const siapList = kasRows.filter((r) => num(r.saldo_akhir) > 0);
+    const topUpList = kasRows.filter((r) => num(r.saldo_akhir) <= 0);
+    const topAcc = kasRows[0];
+    const topShare = totalPositif > 0 && num(topAcc.saldo_akhir) > 0 ? (num(topAcc.saldo_akhir) / totalPositif) * 100 : 0;
+    const needTopUp = topUpList.length > 0;
+
+    kasInfo = {
+      tone: needTopUp ? 'rose' : 'emerald',
+      status: needTopUp ? `${topUpList.length} Akun Perlu Topping Up` : 'Seluruh Akun Siap Digunakan',
+      summary:
+        `Total likuiditas gabungan pada ${kasRows.length} akun kas & bank aktif sebesar ${formatRupiah(totalSaldo)}. ` +
+        `Saldo terbesar berada pada akun ${topAcc.kode_coa} — ${topAcc.nama_coa} senilai ${formatRupiah(topAcc.saldo_akhir)}` +
+        (topShare > 0 ? ` (${pctStr(topShare)} dari total kas positif). ` : '. ') +
+        (needTopUp
+          ? `Terdapat ${topUpList.length} akun bersaldo ≤ Rp 0 (${topUpList.map((a) => `${a.kode_coa} ${a.nama_coa}`).join(', ')}) yang otomatis diblokir aturan cekSaldoCukup saat pembuatan BKK.`
+          : `Seluruh ${siapList.length} akun memiliki saldo positif dan siap digunakan sebagai sumber dana pembayaran BKK.`),
+      highlights: [
+        { label: 'Total Likuiditas', value: formatRupiah(totalSaldo) },
+        { label: 'Akun Siap / Top-Up', value: `${siapList.length} siap · ${topUpList.length} top-up` },
+        { label: 'Konsentrasi Akun #1', value: `${topAcc.kode_coa} (${pctStr(topShare)})` },
+      ],
+      recommendation: needTopUp
+        ? `Segera lakukan transfer antar-kas atau penyetoran modal ke akun ${topUpList[0].kode_coa} (${topUpList[0].nama_coa}) sebelum digunakan sebagai sumber dana BKK.`
+        : topShare >= 80 && kasRows.length > 1
+          ? `Likuiditas sangat terpusat di ${topAcc.nama_coa} (${pctStr(topShare)}). Pertimbangkan pemindahan sebagian dana ke kas operasional agar operasional harian tidak terhambat.`
+          : 'Posisi likuiditas kas dan bank tersebar sehat serta siap mendukung seluruh transaksi kas keluar.',
+    };
+  }
+
+  return { cashflow, coa, pareto: paretoInfo, supplier: supplierInfo, kassaldo: kasInfo };
+}
+
+// Komponen Kotak Interpretasi Grafik (On-Screen)
+function ChartInterpretationBox({ data }) {
+  if (!data) return null;
+
+  const toneStyles = {
+    emerald: {
+      wrap:  'bg-emerald-50/70 border-emerald-200/80',
+      icon:  'bg-emerald-100 text-emerald-700',
+      badge: 'bg-emerald-600 text-white',
+      title: 'text-emerald-900',
+      rec:   'bg-white/80 border-emerald-200/70 text-emerald-900',
+    },
+    blue: {
+      wrap:  'bg-blue-50/70 border-blue-200/80',
+      icon:  'bg-blue-100 text-blue-700',
+      badge: 'bg-blue-600 text-white',
+      title: 'text-blue-900',
+      rec:   'bg-white/80 border-blue-200/70 text-blue-900',
+    },
+    indigo: {
+      wrap:  'bg-indigo-50/70 border-indigo-200/80',
+      icon:  'bg-indigo-100 text-indigo-700',
+      badge: 'bg-indigo-600 text-white',
+      title: 'text-indigo-900',
+      rec:   'bg-white/80 border-indigo-200/70 text-indigo-900',
+    },
+    amber: {
+      wrap:  'bg-amber-50/70 border-amber-200/80',
+      icon:  'bg-amber-100 text-amber-700',
+      badge: 'bg-amber-600 text-white',
+      title: 'text-amber-900',
+      rec:   'bg-white/80 border-amber-200/70 text-amber-900',
+    },
+    rose: {
+      wrap:  'bg-rose-50/70 border-rose-200/80',
+      icon:  'bg-rose-100 text-rose-700',
+      badge: 'bg-rose-600 text-white',
+      title: 'text-rose-900',
+      rec:   'bg-white/80 border-rose-200/70 text-rose-900',
+    },
+    slate: {
+      wrap:  'bg-slate-50 border-slate-200',
+      icon:  'bg-slate-200 text-slate-600',
+      badge: 'bg-slate-600 text-white',
+      title: 'text-slate-800',
+      rec:   'bg-white border-slate-200 text-slate-700',
+    },
+  };
+
+  const t = toneStyles[data.tone] || toneStyles.blue;
+
+  return (
+    <div className={`mt-4 rounded-xl border p-3.5 ${t.wrap}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div className="flex items-center gap-2">
+          <span className={`w-6 h-6 rounded-lg flex items-center justify-center ${t.icon}`}>
+            <Icon name="Lightbulb" size={13} />
+          </span>
+          <span className={`text-[11px] font-bold uppercase tracking-wider ${t.title}`}>
+            Interpretasi Grafik
+          </span>
+        </div>
+        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${t.badge}`}>
+          {data.status}
+        </span>
+      </div>
+
+      <p className="text-xs text-slate-700 leading-relaxed">
+        {data.summary}
+      </p>
+
+      {data.highlights && data.highlights.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {data.highlights.map((h, i) => (
+            <div key={i} className="bg-white/90 border border-slate-200/80 rounded-lg px-2.5 py-1 text-[11px]">
+              <span className="text-slate-500">{h.label}: </span>
+              <span className="font-bold text-slate-800">{h.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {data.recommendation && (
+        <div className={`mt-2.5 rounded-lg border px-3 py-2 text-[11px] leading-relaxed flex items-start gap-2 ${t.rec}`}>
+          <Icon name="Compass" size={13} className="mt-0.5 flex-shrink-0" />
+          <span>
+            <strong>Rekomendasi:</strong> {data.recommendation}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────
 //  LAMPIRAN GRAFIK (khusus cetak) — gambar PNG hasil capture chart
 // ─────────────────────────────────────────────────────────────────
-function PrintChartAppendix({ images }) {
+function PrintChartAppendix({ images, interpretations = {} }) {
   const charts = [
     { id: 'cashflow', title: 'Grafik 1 — Arus Kas Bulanan: Kas Masuk vs Kas Keluar & Net Cash Flow' },
     { id: 'coa',      title: 'Grafik 2 — Pengeluaran per Kategori Akun (COA)' },
@@ -951,13 +1283,22 @@ function PrintChartAppendix({ images }) {
 
   return (
     <div className="print-only rpt-appendix">
-      <h2 className="rpt-title">Lampiran A — Visualisasi Grafik Analitik</h2>
-      {charts.map((c) => (
-        <div key={c.id} className="rpt-chart-wrap">
-          <p className="rpt-chart-cap">{c.title}</p>
-          <img src={images[c.id]} alt={c.title} className="rpt-chart-img" />
-        </div>
-      ))}
+      <h2 className="rpt-title">Lampiran A — Visualisasi Grafik Analitik &amp; Interpretasi</h2>
+      {charts.map((c) => {
+        const interp = interpretations[c.id];
+        return (
+          <div key={c.id} className="rpt-chart-wrap">
+            <p className="rpt-chart-cap">{c.title}</p>
+            <img src={images[c.id]} alt={c.title} className="rpt-chart-img" />
+            {interp && (
+              <p className="rpt-lead" style={{ marginTop: '6px', background: '#f8fafc', border: '1px solid #cbd5e1', padding: '6px 8px' }}>
+                <strong>Interpretasi ({interp.status}):</strong> {interp.summary}{' '}
+                <strong>Rekomendasi:</strong> {interp.recommendation}
+              </p>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -1235,6 +1576,12 @@ function ExecutiveDashboardApp() {
   // Ringkasan kesehatan kas tahunan untuk header Grafik 1
   const cfSummary = trends.summary || {};
 
+  // Interpretasi otomatis dinamis untuk seluruh 5 grafik analitik
+  const interpretations = useMemo(
+    () => buildChartInterpretations({ trends, pivotCoa, pareto, suppliers, kasSaldo, year: selectedYear }),
+    [trends, pivotCoa, pareto, suppliers, kasSaldo, selectedYear]
+  );
+
   // Pilihan tahun: tahun berjalan s.d. 3 tahun ke belakang
   const nowYear = new Date().getFullYear();
   const yearOptions = Array.from(new Set([nowYear, nowYear - 1, nowYear - 2, nowYear - 3, Number(selectedYear)]))
@@ -1255,7 +1602,7 @@ function ExecutiveDashboardApp() {
               <Icon name="Menu" size={18} />
             </button>
             <div className="flex items-center gap-2 text-sm text-slate-500">
-              <a href="/" className="hover:text-brand-600">Home</a>
+              <a href="/46124026" className="hover:text-brand-600">Dashboard Awal</a>
               <span>/</span>
               <span className="text-slate-800 font-bold">Executive Dashboard</span>
             </div>
@@ -1393,129 +1740,145 @@ function ExecutiveDashboardApp() {
           />
 
           {/* Lampiran: visualisasi grafik hasil capture PNG (hanya saat cetak) */}
-          <PrintChartAppendix images={chartImages} />
+          <PrintChartAppendix images={chartImages} interpretations={interpretations} />
 
           {/* Row 2: Charts Grid (Arus Kas Area & Komposisi Beban Donut) */}
           <div className="no-print grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Chart 1: Arus Kas Multi-Period (Span 2 Cols) */}
-            <div className="print-avoid-break lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
-              <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 mb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-slate-800 text-sm">Arus Kas Bulanan: Kas Masuk vs Kas Keluar ({selectedYear})</h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
-                      Net Cash Flow
-                    </span>
+            <div className="print-avoid-break lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+              <div>
+                <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 mb-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-bold text-slate-800 text-sm">Arus Kas Bulanan: Kas Masuk vs Kas Keluar ({selectedYear})</h3>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
+                        Net Cash Flow
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Batang hijau/merah = kas masuk/keluar; garis biru = selisih (net). Garis di bawah Rp 0 berarti bulan defisit.
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Batang hijau/merah = kas masuk/keluar; garis biru = selisih (net). Garis di bawah Rp 0 berarti bulan defisit.
-                  </p>
+                  {cfSummary.bulan_aktif > 0 && (
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border ${
+                        (cfSummary.total_net || 0) >= 0
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-rose-50 text-rose-700 border-rose-200'
+                      }`}>
+                        Net {selectedYear}: {formatRupiah(cfSummary.total_net)}
+                      </span>
+                      <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">
+                        {cfSummary.bulan_surplus} bln surplus · {cfSummary.bulan_defisit} bln defisit
+                      </span>
+                    </div>
+                  )}
                 </div>
-                {cfSummary.bulan_aktif > 0 && (
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border ${
-                      (cfSummary.total_net || 0) >= 0
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-rose-50 text-rose-700 border-rose-200'
-                    }`}>
-                      Net {selectedYear}: {formatRupiah(cfSummary.total_net)}
-                    </span>
-                    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">
-                      {cfSummary.bulan_surplus} bln surplus · {cfSummary.bulan_defisit} bln defisit
-                    </span>
+
+                {cfSummary.bulan_aktif > 0 ? (
+                  <ApexChartWrapper chartId="cashflow" options={cashFlowOptions} series={cashFlowSeries} type="line" height={310} />
+                ) : (
+                  <div className="h-64 flex flex-col items-center justify-center text-slate-400 text-xs">
+                    <Icon name="Inbox" size={32} className="mb-2 text-slate-300" />
+                    Belum ada transaksi kas pada tahun {selectedYear}.
                   </div>
                 )}
               </div>
 
-              {cfSummary.bulan_aktif > 0 ? (
-                <ApexChartWrapper chartId="cashflow" options={cashFlowOptions} series={cashFlowSeries} type="line" height={310} />
-              ) : (
-                <div className="h-64 flex flex-col items-center justify-center text-slate-400 text-xs">
-                  <Icon name="Inbox" size={32} className="mb-2 text-slate-300" />
-                  Belum ada transaksi kas pada tahun {selectedYear}.
-                </div>
-              )}
+              <ChartInterpretationBox data={interpretations.cashflow} />
             </div>
 
             {/* Chart 2: Komposisi Beban COA (Donut) */}
-            <div className="print-avoid-break bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col">
-              <div className="mb-3">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-slate-800 text-sm">Pengeluaran per Kategori Akun (COA)</h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
-                    {selectedYear}
-                  </span>
+            <div className="print-avoid-break bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+              <div>
+                <div className="mb-3">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-slate-800 text-sm">Pengeluaran per Kategori Akun (COA)</h3>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
+                      {selectedYear}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-0.5">Uang paling banyak keluar untuk apa (dari akun debit BKK)</p>
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5">Uang paling banyak keluar untuk apa (dari akun debit BKK)</p>
+
+                <div className="flex items-center justify-center">
+                  {donutSeries.length > 0 ? (
+                    <ApexChartWrapper chartId="coa" options={donutOptions} series={donutSeries} type="donut" height={300} />
+                  ) : (
+                    <div className="text-center text-slate-400 text-xs py-10">
+                      <Icon name="PieChart" size={32} className="mx-auto mb-2 text-slate-300" />
+                      Belum ada pengeluaran BKK tercatat.
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div className="flex-1 flex items-center justify-center">
-                {donutSeries.length > 0 ? (
-                  <ApexChartWrapper chartId="coa" options={donutOptions} series={donutSeries} type="donut" height={300} />
-                ) : (
-                  <div className="text-center text-slate-400 text-xs py-10">
-                    <Icon name="PieChart" size={32} className="mx-auto mb-2 text-slate-300" />
-                    Belum ada pengeluaran BKK tercatat.
-                  </div>
-                )}
-              </div>
+              <ChartInterpretationBox data={interpretations.coa} />
             </div>
           </div>
 
           {/* Row 3: Charts Grid (Pareto Produk & Vendor Concentration) */}
           <div className="no-print grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Chart 3: Pareto Profitabilitas Produk */}
-            <div className="print-avoid-break bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-slate-800 text-sm">Pareto Ranking Profitabilitas Produk Terlaris</h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
-                      DENSE_RANK()
-                    </span>
+            <div className="print-avoid-break bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-bold text-slate-800 text-sm">Pareto Ranking Profitabilitas Produk Terlaris</h3>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        DENSE_RANK()
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-0.5">Perbandingan Omset Penjualan terhadap Laba Kotor</p>
                   </div>
-                  <p className="text-xs text-slate-400 mt-0.5">Perbandingan Omset Penjualan terhadap Laba Kotor</p>
                 </div>
+
+                {pareto.labels?.length > 0 ? (
+                  <ApexChartWrapper chartId="pareto" options={paretoOptions} series={paretoSeries} type="bar" height={290} />
+                ) : (
+                  <div className="h-60 flex flex-col items-center justify-center text-slate-400 text-xs">
+                    Belum ada data barang terjual.
+                  </div>
+                )}
               </div>
 
-              {pareto.labels?.length > 0 ? (
-                <ApexChartWrapper chartId="pareto" options={paretoOptions} series={paretoSeries} type="bar" height={290} />
-              ) : (
-                <div className="h-60 flex flex-col items-center justify-center text-slate-400 text-xs">
-                  Belum ada data barang terjual.
-                </div>
-              )}
+              <ChartInterpretationBox data={interpretations.pareto} />
             </div>
 
             {/* Chart 4: Konsentrasi Belanja Vendor */}
-            <div className="print-avoid-break bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-slate-800 text-sm">Top {suppliers.limit || 8} Supplier berdasarkan Total Pembayaran</h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 border border-orange-200">
-                      {selectedYear}
-                    </span>
+            <div className="print-avoid-break bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-bold text-slate-800 text-sm">Top {suppliers.limit || 8} Supplier berdasarkan Total Pembayaran</h3>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 border border-orange-200">
+                        {selectedYear}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Pembayaran riil via BKK · {suppliers.total_supplier || 0} supplier dibayar · total {formatRupiah(suppliers.total_all)}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Pembayaran riil via BKK · {suppliers.total_supplier || 0} supplier dibayar · total {formatRupiah(suppliers.total_all)}
-                  </p>
                 </div>
+
+                {supplierLabels.length > 0 ? (
+                  <ApexChartWrapper
+                    chartId="supplier"
+                    options={supplierOptions}
+                    series={supplierSeries}
+                    type="bar"
+                    height={Math.max(220, supplierLabels.length * 38 + 60)}
+                  />
+                ) : (
+                  <div className="h-60 flex flex-col items-center justify-center text-slate-400 text-xs">
+                    Belum ada pembayaran ke supplier pada tahun {selectedYear}.
+                  </div>
+                )}
               </div>
 
-              {supplierLabels.length > 0 ? (
-                <ApexChartWrapper
-                  chartId="supplier"
-                  options={supplierOptions}
-                  series={supplierSeries}
-                  type="bar"
-                  height={Math.max(220, supplierLabels.length * 38 + 60)}
-                />
-              ) : (
-                <div className="h-60 flex flex-col items-center justify-center text-slate-400 text-xs">
-                  Belum ada pembayaran ke supplier pada tahun {selectedYear}.
-                </div>
-              )}
+              <ChartInterpretationBox data={interpretations.supplier} />
             </div>
           </div>
 
@@ -1560,6 +1923,8 @@ function ExecutiveDashboardApp() {
                 Belum ada akun kas/bank aktif di COA.
               </div>
             )}
+
+            <ChartInterpretationBox data={interpretations.kassaldo} />
           </div>
 
           {/* Row 4: Actionable High-Value Outflow Alerts */}

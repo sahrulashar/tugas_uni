@@ -4,6 +4,8 @@ namespace App\Controllers;
 
 use App\Models\CoaModel;
 use App\Libraries\AuditLogger;
+use App\Libraries\RbacChecker;
+use App\Services\DashboardAnalyticsService;
 
 class KasKeluar extends BaseController
 {
@@ -15,12 +17,28 @@ class KasKeluar extends BaseController
     }
 
     // ═══════════════════════════════════════════
-    //  DASHBOARD
+    //  DASHBOARD AWAL (BERANDA OPERASIONAL)
     // ═══════════════════════════════════════════
 
     public function dashboard()
     {
-        return view('kas_keluar/base');
+        $analytics   = new DashboardAnalyticsService();
+        $initialData = $analytics->getInitialDashboardData_l1H();
+
+        $kodeModul = [
+            'dsh', 'pkt10', 'coa', 'supp', 'kary',
+            'pos', 'brg', 'ak1', 'ak2', 'ak3',
+            'jrn', 'nrc', 'pkt', 'usr', 'lmn', 'aks',
+        ];
+        $permissions = [];
+        foreach ($kodeModul as $kode) {
+            $permissions[$kode] = RbacChecker::bolehLaman($kode);
+        }
+
+        return view('kas_keluar/base', [
+            'dashboardData' => $initialData,
+            'permissions'   => $permissions,
+        ]);
     }
 
     // ═══════════════════════════════════════════

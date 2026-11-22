@@ -49,9 +49,9 @@ $routes->group('46124026', ['filter' => 'auth'], function ($routes) {
     $routes->get('audit',               'Audit::index');
     $routes->get('audit/detail/(:num)', 'Audit::detail/$1');
 
-    // ── Dashboard Index ────────────────────────────────────────────
-    $routes->get('',        'ExecutiveDashboard::index_l1H');
-    $routes->get('/',       'ExecutiveDashboard::index_l1H');
+    // ── Dashboard Awal (Beranda Operasional Pasca Login) ──────────
+    $routes->get('',        'KasKeluar::dashboard');
+    $routes->get('/',       'KasKeluar::dashboard');
 
     // ── Pertemuan 10-11: Advanced Data Aggregation & Executive Dashboard ──
     $routes->group('dashboard', function ($routes) {

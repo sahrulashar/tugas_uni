@@ -548,7 +548,171 @@ class DashboardAnalyticsService
     }
 
     // ─────────────────────────────────────────────────────────────────
-    //  8. DEMO DATASET INJECTOR (MULTI-MONTH EXECUTIVE SIMULATOR)
+    //  8. DASHBOARD AWAL (RINGKASAN OPERASIONAL & STATUS SISTEM)
+    // ─────────────────────────────────────────────────────────────────
+
+    /**
+     * Mengambil data real-time untuk Dashboard Awal (Beranda / Landing Page)
+     * yang dapat diakses seluruh pengguna terautentikasi pasca login.
+     */
+    public function getInitialDashboardData_l1H(?int $year = null, ?int $month = null): array
+    {
+        $targetYear  = $year  ?? (int) date('Y');
+        $targetMonth = $month ?? (int) date('n');
+
+        $namaBulan = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+
+        // 1. Komposisi Saldo Kas & Bank terkini
+        $kasSaldo      = $this->getCashAccountBalanceComposition_l1H();
+        $kasRows       = $kasSaldo['raw'] ?? [];
+        $akunTopUp     = 0;
+        $akunSiap      = 0;
+        foreach ($kasRows as $k) {
+            if ((float) ($k['saldo_akhir'] ?? 0) <= 0) {
+                $akunTopUp++;
+            } else {
+                $akunSiap++;
+            }
+        }
+
+        // 2. KPI Bulan Berjalan & Tahun Berjalan
+        $kpiBulan = $this->getExecutiveKpis_l1H($targetYear, $targetMonth);
+        $kpiTahun = $this->getExecutiveKpis_l1H($targetYear, null);
+
+        // 3. Jumlah Master Data & Dokumen Aktif
+        $masterCounts = [
+            'coa'      => (int) $this->db->table('coa')->where('is_off', 0)->countAllResults(),
+            'supplier' => (int) $this->db->table('supplier')->where('status', 'Aktif')->countAllResults(),
+            'karyawan' => (int) $this->db->table('karyawan')->where('status', 'Aktif')->countAllResults(),
+            'barang'   => (int) $this->db->table('barang')->where('is_deleted', 0)->countAllResults(),
+            'rbeli'    => (int) $this->db->table('tbrbeli')->where('is_deleted', 0)->countAllResults(),
+            'bkk'      => (int) $this->db->table('tbbkk')->where('is_deleted', 0)->countAllResults(),
+            'rekap'    => (int) $this->db->table('tbrecord')->where('is_deleted', 0)->countAllResults(),
+            'jurnal'   => (int) $this->db->table('jurnal_umum')->countAllResults(),
+        ];
+
+        // 4. Status Keseimbangan Neraca Saldo (Trial Balance)
+        $neracaService = new NeracaSaldoService();
+        $neracaRaw     = $neracaService->ambilNeracaSaldoDariDb($this->db);
+        $neracaStatus  = [
+            'is_balance'       => (bool) ($neracaRaw['is_balance'] ?? false),
+            'tot_akhir_debit'  => (float) ($neracaRaw['tot_akhir_debit'] ?? 0),
+            'tot_akhir_kredit' => (float) ($neracaRaw['tot_akhir_kredit'] ?? 0),
+            'selisih'          => (float) ($neracaRaw['selisih'] ?? 0),
+            'jumlah_akun'      => count($neracaRaw['baris'] ?? []),
+        ];
+
+        // 5. Pantauan Stok Barang (Top 5 stok terendah)
+        $lowStockRows = $this->db->table('barang')
+            ->select('id, kode_barang, nama_barang, kategori, stok, satuan, harga_jual')
+            ->where('is_deleted', 0)
+            ->orderBy('stok', 'ASC')
+            ->orderBy('nama_barang', 'ASC')
+            ->limit(5)
+            ->get()
+            ->getResultArray();
+
+        $lowStockCount = 0;
+        foreach ($lowStockRows as &$brg) {
+            $stokVal = (float) ($brg['stok'] ?? 0);
+            $brg['stok']   = $stokVal;
+            $brg['is_low'] = $stokVal <= 10;
+            if ($brg['is_low']) {
+                $lowStockCount++;
+            }
+        }
+        unset($brg);
+
+        // 6. Transaksi BKK Terbaru (6 transaksi)
+        $recentBkk = $this->db->query("
+            SELECT
+                b.id,
+                b.no_bkk,
+                b.tgl,
+                b.kete,
+                COALESCE(SUM(d.nilai), 0) AS total_nilai,
+                COUNT(d.id) AS jumlah_item,
+                GROUP_CONCAT(DISTINCT c.kode_coa ORDER BY c.kode_coa SEPARATOR ', ') AS akun_coa
+            FROM tbbkk b
+            LEFT JOIN tbbkk_d d ON d.id_bkk = b.id
+            LEFT JOIN coa c ON c.id = d.id_coa
+            WHERE b.is_deleted = 0
+            GROUP BY b.id, b.no_bkk, b.tgl, b.kete
+            ORDER BY b.tgl DESC, b.id DESC
+            LIMIT 6
+        ")->getResultArray();
+
+        foreach ($recentBkk as &$bkk) {
+            $bkk['total_nilai'] = (float) ($bkk['total_nilai'] ?? 0);
+            $bkk['jumlah_item'] = (int) ($bkk['jumlah_item'] ?? 0);
+        }
+        unset($bkk);
+
+        // 7. Transaksi Penjualan Terbaru (6 faktur)
+        $recentSales = $this->db->table('penjualan')
+            ->select('id, no_faktur, tgl_jual, customer, total_netto, total_hpp, metode_bayar')
+            ->where('is_deleted', 0)
+            ->orderBy('tgl_jual', 'DESC')
+            ->orderBy('id', 'DESC')
+            ->limit(6)
+            ->get()
+            ->getResultArray();
+
+        foreach ($recentSales as &$sale) {
+            $sale['total_netto'] = (float) ($sale['total_netto'] ?? 0);
+            $sale['total_hpp']   = (float) ($sale['total_hpp'] ?? 0);
+        }
+        unset($sale);
+
+        // 8. Log Audit Terbaru (6 aktivitas)
+        $recentAudits = $this->db->table('audit_log')
+            ->select('id, nama_user, aksi, modul, tabel_terdampak, keterangan, waktu')
+            ->orderBy('waktu', 'DESC')
+            ->orderBy('id', 'DESC')
+            ->limit(6)
+            ->get()
+            ->getResultArray();
+
+        return [
+            'periode' => [
+                'year'        => $targetYear,
+                'month'       => $targetMonth,
+                'label_bulan' => ($namaBulan[$targetMonth] ?? 'Bulan') . ' ' . $targetYear,
+            ],
+            'summary' => [
+                'total_saldo_kas'               => (float) ($kasSaldo['total_saldo'] ?? 0),
+                'jumlah_akun_kas'               => count($kasRows),
+                'akun_siap'                     => $akunSiap,
+                'akun_perlu_topup'              => $akunTopUp,
+                'penjualan_bulan_ini'           => (float) $kpiBulan['total_revenue'],
+                'transaksi_penjualan_bulan_ini' => (int) $kpiBulan['total_sales_count'],
+                'penjualan_tahun_ini'           => (float) $kpiTahun['total_revenue'],
+                'transaksi_penjualan_tahun_ini' => (int) $kpiTahun['total_sales_count'],
+                'bkk_bulan_ini'                 => (float) $kpiBulan['total_bkk'],
+                'transaksi_bkk_bulan_ini'       => (int) $kpiBulan['total_bkk_count'],
+                'bkk_tahun_ini'                 => (float) $kpiTahun['total_bkk'],
+                'transaksi_bkk_tahun_ini'       => (int) $kpiTahun['total_bkk_count'],
+                'net_bulan_ini'                 => (float) $kpiBulan['net_cashflow'],
+                'net_tahun_ini'                 => (float) $kpiTahun['net_cashflow'],
+                'gross_margin_tahun_ini'        => (float) $kpiTahun['gross_margin_pct'],
+                'low_stock_count'               => $lowStockCount,
+            ],
+            'master_counts' => $masterCounts,
+            'neraca'        => $neracaStatus,
+            'kas_accounts'  => $kasRows,
+            'low_stock'     => $lowStockRows,
+            'recent_bkk'    => $recentBkk,
+            'recent_sales'  => $recentSales,
+            'recent_audits' => $recentAudits,
+        ];
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    //  9. DEMO DATASET INJECTOR (MULTI-MONTH EXECUTIVE SIMULATOR)
     // ─────────────────────────────────────────────────────────────────
 
     /**

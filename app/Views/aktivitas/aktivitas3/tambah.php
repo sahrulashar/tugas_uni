@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id" class="h-full">
 <head>
   <meta charset="UTF-8" />
@@ -80,7 +80,7 @@ function Icon({ name, size = 18, className = '' }) {
 }
 
 const navItems = [
-  { label: 'Executive Dashboard', icon: 'LayoutDashboard', href: '/46124026/dashboard' },
+  { label: 'Dashboard Awal', icon: 'Home', href: '/46124026' },
   {
     label: 'Kas Keluar',
     icon: 'ArrowUpFromLine',

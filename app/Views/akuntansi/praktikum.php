@@ -78,7 +78,7 @@ function Icon({ name, size = 18, className = '' }) {
 }
 
 const NAV = [
-  { label: 'Executive Dashboard', icon: 'LayoutDashboard', href: '/46124026/dashboard' },
+  { label: 'Dashboard Awal', icon: 'Home', href: '/46124026' },
   {
     label: 'Kas Keluar',
     icon: 'ArrowUpFromLine',

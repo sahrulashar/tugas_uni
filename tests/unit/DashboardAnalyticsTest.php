@@ -145,6 +145,45 @@ final class DashboardAnalyticsTest extends CIUnitTestCase
         }
     }
 
+    public function testInitialDashboardDataStructureAndConsistency(): void
+    {
+        $initial = $this->service->getInitialDashboardData_l1H(2026, 10);
+
+        $this->assertIsArray($initial);
+        $this->assertArrayHasKey('periode', $initial);
+        $this->assertArrayHasKey('summary', $initial);
+        $this->assertArrayHasKey('master_counts', $initial);
+        $this->assertArrayHasKey('neraca', $initial);
+        $this->assertArrayHasKey('kas_accounts', $initial);
+        $this->assertArrayHasKey('low_stock', $initial);
+        $this->assertArrayHasKey('recent_bkk', $initial);
+        $this->assertArrayHasKey('recent_sales', $initial);
+        $this->assertArrayHasKey('recent_audits', $initial);
+
+        $this->assertEquals(2026, $initial['periode']['year']);
+        $this->assertEquals(10, $initial['periode']['month']);
+        $this->assertEquals('Oktober 2026', $initial['periode']['label_bulan']);
+
+        $summary = $initial['summary'];
+        $this->assertEquals(
+            $summary['penjualan_bulan_ini'] - $summary['bkk_bulan_ini'],
+            $summary['net_bulan_ini']
+        );
+        $this->assertEquals(
+            $summary['penjualan_tahun_ini'] - $summary['bkk_tahun_ini'],
+            $summary['net_tahun_ini']
+        );
+        $this->assertEquals(
+            $summary['jumlah_akun_kas'],
+            $summary['akun_siap'] + $summary['akun_perlu_topup']
+        );
+
+        $this->assertArrayHasKey('is_balance', $initial['neraca']);
+        $this->assertArrayHasKey('coa', $initial['master_counts']);
+        $this->assertArrayHasKey('supplier', $initial['master_counts']);
+        $this->assertArrayHasKey('barang', $initial['master_counts']);
+    }
+
     public function testDemoDatasetInjectionAndCleanReset(): void
     {
         // 1. Suntikkan demo dataset
