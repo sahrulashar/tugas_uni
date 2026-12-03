@@ -1,156 +1,145 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><title>Karakter Metanoiac - Persma PNUP</title>
+<html lang="id"><head><meta charset="utf-8"><title>Karakter Metanoiac v2 - Persma PNUP</title>
 <style>body{margin:0;background:#FBF7EE;font-family:'Trebuchet MS',Arial,sans-serif}</style></head>
 <body>
+<!--
+  ATURAN WARNA v2
+  Primer  : Hitam (identitas PNUP) + turunannya  P0 #1A1A1A  P1 #3A3A3A  P2 #6B6B6B  P3 #BDBDBD
+  Sekunder: Kulit #E0A979 (bayangan #C98C5E), Cokelat sepatu #6B4A3A, Aksen emas #E0A526 (khusus motif sabbe & sayap bawah Kupi)
+  Putih/krem #FBF7EE hanya untuk background. Semua objek TANPA outline (aman saat di-zoom).
+-->
 <svg id="sheet" xmlns="http://www.w3.org/2000/svg" width="1400" height="1000" viewBox="0 0 1400 1000">
 <defs>
-  <pattern id="sabbe" width="16" height="16" patternUnits="userSpaceOnUse">
-    <rect width="16" height="16" fill="#C8102E"/><path d="M0,16 L8,4 L16,16" fill="none" stroke="#F2B705" stroke-width="3"/>
+  <pattern id="sabbe" width="12" height="12" patternUnits="userSpaceOnUse">
+    <rect width="12" height="12" fill="#E0A526"/><path d="M0,12 L6,3 L12,12" fill="none" stroke="#1A1A1A" stroke-width="2.5"/>
   </pattern>
-  <g id="pin">
-    <path d="M0,0 C-10,-12 -20,-6 -14,4 C-20,12 -8,14 0,4 C8,14 20,12 14,4 C20,-6 10,-12 0,0Z" fill="#F2B705" stroke="#8a6400" stroke-width="1.5"/>
-    <rect x="-1.5" y="-6" width="3" height="14" rx="1.5" fill="#1F3A68"/>
-  </g>
 </defs>
 
-<!-- background -->
 <rect width="1400" height="1000" fill="#FBF7EE"/>
-<circle cx="1250" cy="120" r="220" fill="#F2B705" opacity=".10"/>
-<circle cx="90" cy="900" r="200" fill="#1F3A68" opacity=".07"/>
-<text x="60" y="80" font-size="40" font-weight="bold" fill="#1F3A68">METANOIAC CHARACTER SHEET</text>
-<text x="60" y="115" font-size="20" fill="#555">Pers Mahasiswa Politeknik Negeri Ujung Pandang · konsep karakter animasi v1</text>
-<text x="60" y="142" font-size="18" fill="#C8102E" font-style="italic">"Meta + Noia = Metanoia" — berubah cara pandang, berani menyuarakan kebenaran</text>
-<line x1="60" y1="160" x2="1340" y2="160" stroke="#1F3A68" stroke-width="3"/>
+<text x="60" y="80" font-size="40" font-weight="bold" fill="#1A1A1A">METANOIAC CHARACTER SHEET · v2</text>
+<text x="60" y="115" font-size="20" fill="#555">Pers Mahasiswa Politeknik Negeri Ujung Pandang · revisi: warna primer hitam, tanpa outline, peran setara</text>
+<text x="60" y="142" font-size="18" fill="#6B6B6B" font-style="italic">"Meta + Noia = Metanoia": dua jurnalis, sama-sama menulis dan memotret</text>
+<rect x="60" y="158" width="1280" height="4" fill="#1A1A1A"/>
 
-<!-- ground shadows -->
-<ellipse cx="380" cy="770" rx="120" ry="16" fill="#000" opacity=".10"/>
-<ellipse cx="800" cy="770" rx="120" ry="16" fill="#000" opacity=".10"/>
-<ellipse cx="1170" cy="770" rx="70" ry="10" fill="#000" opacity=".07"/>
+<ellipse cx="380" cy="770" rx="120" ry="16" fill="#1A1A1A" opacity=".08"/>
+<ellipse cx="800" cy="770" rx="120" ry="16" fill="#1A1A1A" opacity=".08"/>
+<ellipse cx="1170" cy="770" rx="70" ry="10" fill="#1A1A1A" opacity=".06"/>
 
 <!-- ===================== META ===================== -->
 <g transform="translate(380,560) scale(1.3)">
-  <!-- legs -->
-  <rect x="-36" y="60" width="30" height="88" rx="8" fill="#2E2E3A"/>
-  <rect x="6" y="60" width="30" height="88" rx="8" fill="#2E2E3A"/>
-  <ellipse cx="-22" cy="152" rx="22" ry="11" fill="#fff" stroke="#333" stroke-width="3"/>
-  <ellipse cx="22" cy="152" rx="22" ry="11" fill="#fff" stroke="#333" stroke-width="3"/>
-  <!-- jacket -->
-  <path d="M-56,-56 Q-62,10 -52,72 L52,72 Q62,10 56,-56 Q0,-76 -56,-56Z" fill="#1F3A68"/>
-  <path d="M-20,-64 L0,-18 L20,-64Z" fill="#fff"/>
-  <path d="M-6,-18 L0,72 L6,-18Z" fill="#16294a"/>
-  <!-- neck -->
+  <rect x="-36" y="60" width="30" height="90" rx="8" fill="#3A3A3A"/>
+  <rect x="6" y="60" width="30" height="90" rx="8" fill="#3A3A3A"/>
+  <ellipse cx="-22" cy="152" rx="22" ry="11" fill="#6B4A3A"/>
+  <ellipse cx="22" cy="152" rx="22" ry="11" fill="#6B4A3A"/>
+  <!-- camera slung at hip -->
+  <path d="M-56,-56 Q-62,10 -52,72 L52,72 Q62,10 56,-56 Q0,-76 -56,-56Z" fill="#1A1A1A"/>
+  <path d="M-20,-64 L0,-20 L20,-64Z" fill="#BDBDBD"/>
+  <path d="M-34,-56 L40,34" stroke="#6B6B6B" stroke-width="5"/>
+  <rect x="34" y="28" width="44" height="30" rx="6" fill="#6B6B6B"/>
+  <circle cx="56" cy="43" r="11" fill="#1A1A1A"/><circle cx="56" cy="43" r="6" fill="#3A3A3A"/>
   <rect x="-12" y="-84" width="24" height="24" fill="#C98C5E"/>
   <!-- arms -->
-  <path d="M-50,-46 L-44,14" stroke="#1F3A68" stroke-width="28" stroke-linecap="round"/>
-  <path d="M50,-46 L44,14" stroke="#1F3A68" stroke-width="28" stroke-linecap="round"/>
-  <rect x="38" y="-34" width="26" height="12" fill="#F2B705" transform="rotate(6 50 -28)"/>
-  <text x="41" y="-24" font-size="8" font-weight="bold" fill="#1F3A68" transform="rotate(6 50 -28)">PERS</text>
-  <!-- camera + strap -->
-  <path d="M-34,-8 Q-20,-60 -8,-70 M34,-8 Q20,-60 8,-70" stroke="#222" stroke-width="4" fill="none"/>
-  <rect x="-40" y="-6" width="80" height="50" rx="9" fill="#2b2b2b"/>
-  <rect x="-30" y="-14" width="22" height="10" rx="3" fill="#2b2b2b"/>
-  <circle cx="0" cy="19" r="19" fill="#555"/><circle cx="0" cy="19" r="12" fill="#3A7BD5"/><circle cx="-4" cy="14" r="4" fill="#fff" opacity=".8"/>
-  <circle cx="28" cy="4" r="4" fill="#C8102E"/>
-  <circle cx="-42" cy="20" r="11" fill="#E0A979"/><circle cx="42" cy="20" r="11" fill="#E0A979"/>
+  <path d="M-50,-46 L-54,8 L-32,22" stroke="#3A3A3A" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M50,-46 L56,8 L22,22" stroke="#3A3A3A" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect x="44" y="-32" width="26" height="12" fill="url(#sabbe)" transform="rotate(6 57 -26)"/>
+  <!-- notebook + pen -->
+  <g transform="rotate(-10 -35 25)">
+    <rect x="-58" y="-6" width="46" height="60" rx="3" fill="#6B6B6B"/>
+    <rect x="-54" y="-2" width="38" height="52" rx="2" fill="#BDBDBD"/>
+    <path d="M-48,10 H-22 M-48,20 H-22 M-48,30 H-28" stroke="#6B6B6B" stroke-width="3"/>
+  </g>
+  <circle cx="-30" cy="24" r="11" fill="#E0A979"/>
+  <path d="M20,22 L2,4" stroke="#6B6B6B" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="20" cy="22" r="11" fill="#E0A979"/>
   <!-- head -->
   <circle cx="-66" cy="-138" r="13" fill="#E0A979"/><circle cx="66" cy="-138" r="13" fill="#E0A979"/>
   <circle cx="0" cy="-145" r="68" fill="#E0A979"/>
-  <!-- hair -->
-  <path d="M-70,-150 Q-78,-215 -10,-224 Q45,-230 68,-196 Q80,-172 70,-148 L60,-168 L46,-150 L36,-174 L16,-158 L2,-180 L-16,-160 L-34,-180 L-50,-156Z" fill="#1b1b1b"/>
-  <!-- passapu' headband -->
-  <path d="M-70,-172 Q0,-196 70,-172 L70,-155 Q0,-179 -70,-155Z" fill="url(#sabbe)" stroke="#8b0a1f" stroke-width="2"/>
-  <path d="M70,-170 L94,-186 L88,-160Z M70,-160 L96,-152 L80,-140Z" fill="#C8102E" stroke="#8b0a1f" stroke-width="2"/>
-  <!-- face -->
-  <path d="M-36,-152 L-14,-148 M14,-148 L36,-152" stroke="#1b1b1b" stroke-width="5" stroke-linecap="round"/>
-  <ellipse cx="-24" cy="-128" rx="9" ry="12" fill="#222"/><ellipse cx="24" cy="-128" rx="9" ry="12" fill="#222"/>
-  <circle cx="-21" cy="-132" r="3.5" fill="#fff"/><circle cx="27" cy="-132" r="3.5" fill="#fff"/>
-  <ellipse cx="-42" cy="-108" rx="10" ry="6" fill="#F28C8C" opacity=".55"/><ellipse cx="42" cy="-108" rx="10" ry="6" fill="#F28C8C" opacity=".55"/>
+  <path d="M-70,-150 Q-78,-215 -10,-224 Q45,-230 68,-196 Q80,-172 70,-148 L60,-168 L46,-150 L36,-174 L16,-158 L2,-180 L-16,-160 L-34,-180 L-50,-156Z" fill="#1A1A1A"/>
+  <path d="M-70,-172 Q0,-196 70,-172 L70,-155 Q0,-179 -70,-155Z" fill="url(#sabbe)"/>
+  <path d="M68,-170 L94,-186 L88,-160Z M68,-160 L96,-152 L80,-140Z" fill="#E0A526"/>
+  <path d="M-36,-152 L-14,-148 M14,-148 L36,-152" stroke="#1A1A1A" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="-24" cy="-128" rx="9" ry="12" fill="#1A1A1A"/><ellipse cx="24" cy="-128" rx="9" ry="12" fill="#1A1A1A"/>
+  <circle cx="-21" cy="-132" r="3.5" fill="#F3EBDD"/><circle cx="27" cy="-132" r="3.5" fill="#F3EBDD"/>
+  <ellipse cx="-42" cy="-108" rx="10" ry="6" fill="#E58F7E" opacity=".5"/><ellipse cx="42" cy="-108" rx="10" ry="6" fill="#E58F7E" opacity=".5"/>
   <path d="M-18,-104 Q2,-86 20,-106" stroke="#5a2a1a" stroke-width="4" fill="none" stroke-linecap="round"/>
 </g>
 
 <!-- ===================== NOIA ===================== -->
 <g transform="translate(800,560) scale(1.3)">
-  <!-- skirt -->
-  <path d="M-46,40 L-60,148 L60,148 L46,40Z" fill="#3D4A5C"/>
-  <ellipse cx="-22" cy="152" rx="22" ry="11" fill="#7a3b2e"/><ellipse cx="22" cy="152" rx="22" ry="11" fill="#7a3b2e"/>
-  <!-- cardigan -->
-  <path d="M-56,-56 Q-62,10 -52,72 L52,72 Q62,10 56,-56 Q0,-76 -56,-56Z" fill="#F2B705"/>
-  <path d="M-8,-50 L0,72 L8,-50Z" fill="#fff"/>
-  <!-- left arm + notebook -->
-  <path d="M-50,-46 L-60,30" stroke="#F2B705" stroke-width="28" stroke-linecap="round"/>
-  <rect x="-94" y="14" width="38" height="50" rx="3" fill="#fff" stroke="#C8102E" stroke-width="4" transform="rotate(-8 -75 40)"/>
-  <path d="M-86,28 H-64 M-86,36 H-64 M-86,44 H-68 M-86,52 H-66" stroke="#9aa" stroke-width="2" transform="rotate(-8 -75 40)"/>
-  <circle cx="-60" cy="36" r="11" fill="#E0A979"/>
-  <!-- ID card -->
-  <path d="M-12,-46 L-10,6 M12,-46 L10,6" stroke="#1F3A68" stroke-width="3"/>
-  <rect x="-22" y="4" width="44" height="54" rx="4" fill="#fff" stroke="#1F3A68" stroke-width="2"/>
-  <rect x="-22" y="4" width="44" height="12" rx="3" fill="#1F3A68"/>
-  <text x="0" y="13" font-size="7" font-weight="bold" fill="#F2B705" text-anchor="middle">PERSMA</text>
-  <rect x="-14" y="20" width="14" height="16" fill="#cfd8e3"/>
-  <path d="M4,24 H16 M4,30 H14 M-14,44 H14 M-14,50 H10" stroke="#888" stroke-width="2"/>
+  <rect x="-36" y="60" width="30" height="90" rx="8" fill="#3A3A3A"/>
+  <rect x="6" y="60" width="30" height="90" rx="8" fill="#3A3A3A"/>
+  <ellipse cx="-22" cy="152" rx="22" ry="11" fill="#6B4A3A"/>
+  <ellipse cx="22" cy="152" rx="22" ry="11" fill="#6B4A3A"/>
+  <path d="M-56,-56 Q-62,10 -52,72 L52,72 Q62,10 56,-56 Q0,-76 -56,-56Z" fill="#1A1A1A"/>
+  <!-- notebook + pen in pocket -->
+  <rect x="10" y="46" width="20" height="16" rx="2" fill="#BDBDBD"/>
+  <rect x="32" y="44" width="5" height="20" rx="2" fill="#6B6B6B"/>
+  <rect x="6" y="54" width="36" height="17" rx="3" fill="#3A3A3A"/>
+  <!-- camera strap + camera -->
+  <path d="M-34,-8 Q-24,-50 -14,-60 M34,-8 Q24,-50 14,-60" stroke="#6B6B6B" stroke-width="4" fill="none"/>
+  <path d="M-50,-46 L-44,14" stroke="#3A3A3A" stroke-width="28" stroke-linecap="round"/>
+  <path d="M50,-46 L44,14" stroke="#3A3A3A" stroke-width="28" stroke-linecap="round"/>
+  <rect x="-40" y="-6" width="80" height="50" rx="9" fill="#6B6B6B"/>
+  <rect x="-30" y="-14" width="22" height="10" rx="3" fill="#6B6B6B"/>
+  <circle cx="0" cy="19" r="19" fill="#1A1A1A"/><circle cx="0" cy="19" r="12" fill="#3A3A3A"/><circle cx="-4" cy="14" r="4" fill="#BDBDBD"/>
+  <circle cx="28" cy="4" r="4" fill="#E0A526"/>
+  <circle cx="-42" cy="20" r="11" fill="#E0A979"/><circle cx="42" cy="20" r="11" fill="#E0A979"/>
   <!-- hijab -->
-  <path d="M-80,-150 Q-82,-234 0,-236 Q82,-234 80,-150 Q86,-70 54,-44 Q0,-26 -54,-44 Q-86,-70 -80,-150Z" fill="#1B6E7E"/>
+  <path d="M-80,-150 Q-82,-234 0,-236 Q82,-234 80,-150 Q86,-70 54,-44 Q0,-26 -54,-44 Q-86,-70 -80,-150Z" fill="#6B6B6B"/>
   <ellipse cx="0" cy="-138" rx="54" ry="62" fill="#E0A979"/>
-  <path d="M-54,-150 Q-56,-208 0,-210 Q56,-208 54,-150" fill="#1B6E7E"/>
-  <path d="M-54,-150 Q-56,-208 0,-210 Q56,-208 54,-150" fill="none" stroke="#14525e" stroke-width="3"/>
-  <!-- right arm + mic -->
-  <path d="M46,-40 L96,4" stroke="#F2B705" stroke-width="26" stroke-linecap="round"/>
-  <path d="M96,4 L100,-34" stroke="#F2B705" stroke-width="24" stroke-linecap="round"/>
-  <rect x="94" y="-92" width="12" height="52" rx="5" fill="#2b2b2b"/>
-  <rect x="88" y="-80" width="24" height="18" rx="3" fill="#1F3A68"/>
-  <text x="100" y="-67" font-size="11" font-weight="bold" fill="#F2B705" text-anchor="middle">M</text>
-  <circle cx="100" cy="-100" r="15" fill="#9aa1a8" stroke="#555" stroke-width="2"/>
-  <path d="M89,-104 H111 M88,-97 H112 M94,-112 V-88 M106,-112 V-88" stroke="#666" stroke-width="1.5"/>
-  <circle cx="100" cy="-40" r="11" fill="#E0A979"/>
-  <use href="#pin" x="0" y="-70"/>
+  <path d="M-56,-148 Q-58,-212 0,-214 Q58,-212 56,-148 L50,-150 Q50,-200 0,-202 Q-50,-200 -50,-150Z" fill="#3A3A3A"/>
+  <path d="M-54,-150 Q-55,-202 0,-203 Q55,-202 54,-150 Q40,-186 0,-188 Q-40,-186 -54,-150Z" fill="#6B6B6B"/>
+  <rect x="38" y="-32" width="26" height="12" fill="url(#sabbe)" transform="rotate(-6 51 -26)"/>
   <!-- face -->
-  <circle cx="-22" cy="-132" r="18" fill="#fff" opacity=".25" stroke="#333" stroke-width="3"/>
-  <circle cx="22" cy="-132" r="18" fill="#fff" opacity=".25" stroke="#333" stroke-width="3"/>
-  <path d="M-4,-134 Q0,-138 4,-134" stroke="#333" stroke-width="3" fill="none"/>
-  <ellipse cx="-22" cy="-131" rx="8" ry="11" fill="#2a1a12"/><ellipse cx="22" cy="-131" rx="8" ry="11" fill="#2a1a12"/>
-  <circle cx="-19" cy="-135" r="3.2" fill="#fff"/><circle cx="25" cy="-135" r="3.2" fill="#fff"/>
-  <path d="M-36,-156 Q-24,-162 -12,-157 M12,-157 Q24,-162 36,-156" stroke="#2a1a12" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-  <ellipse cx="-38" cy="-106" rx="9" ry="5.5" fill="#F28C8C" opacity=".55"/><ellipse cx="38" cy="-106" rx="9" ry="5.5" fill="#F28C8C" opacity=".55"/>
-  <path d="M-14,-104 Q0,-104 14,-104 Q12,-86 0,-86 Q-12,-86 -14,-104Z" fill="#8b2b2b"/>
-  <path d="M-8,-92 Q0,-88 8,-92" stroke="#e57" stroke-width="3" fill="none"/>
+  <ellipse cx="-22" cy="-131" rx="8.5" ry="11.5" fill="#1A1A1A"/><ellipse cx="22" cy="-131" rx="8.5" ry="11.5" fill="#1A1A1A"/>
+  <circle cx="-19" cy="-135" r="3.2" fill="#F3EBDD"/><circle cx="25" cy="-135" r="3.2" fill="#F3EBDD"/>
+  <path d="M-36,-154 Q-24,-160 -12,-155 M12,-155 Q24,-160 36,-154" stroke="#1A1A1A" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="-38" cy="-108" rx="9" ry="5.5" fill="#E58F7E" opacity=".5"/><ellipse cx="38" cy="-108" rx="9" ry="5.5" fill="#E58F7E" opacity=".5"/>
+  <path d="M-14,-104 Q0,-104 14,-104 Q12,-88 0,-88 Q-12,-88 -14,-104Z" fill="#7a2a24"/>
+  <path d="M-8,-93 Q0,-89 8,-93" stroke="#d96a5f" stroke-width="3" fill="none"/>
 </g>
 
 <!-- ===================== KUPI ===================== -->
 <g transform="translate(1170,470) scale(1.4)">
-  <path d="M0,-10 C-30,-70 -95,-70 -88,-20 C-84,8 -40,12 0,0Z" fill="#fff" stroke="#1F3A68" stroke-width="4"/>
-  <path d="M0,-10 C30,-70 95,-70 88,-20 C84,8 40,12 0,0Z" fill="#fff" stroke="#1F3A68" stroke-width="4"/>
-  <path d="M-70,-36 H-20 M-74,-24 H-16 M-70,-12 H-28 M20,-36 H70 M16,-24 H74 M28,-12 H70" stroke="#9aa" stroke-width="3"/>
-  <rect x="-66" y="-52" width="22" height="9" fill="#C8102E"/><rect x="44" y="-52" width="22" height="9" fill="#C8102E"/>
-  <path d="M0,4 C-20,10 -60,30 -48,52 C-36,66 -10,40 0,14Z" fill="#F2B705" stroke="#1F3A68" stroke-width="4"/>
-  <path d="M0,4 C20,10 60,30 48,52 C36,66 10,40 0,14Z" fill="#F2B705" stroke="#1F3A68" stroke-width="4"/>
-  <ellipse cx="0" cy="10" rx="9" ry="34" fill="#1F3A68"/>
-  <circle cx="0" cy="-30" r="16" fill="#1F3A68"/>
-  <circle cx="-6" cy="-32" r="4" fill="#fff"/><circle cx="6" cy="-32" r="4" fill="#fff"/>
-  <path d="M-5,-23 Q0,-19 5,-23" stroke="#fff" stroke-width="2" fill="none"/>
-  <path d="M-6,-44 Q-14,-66 -26,-62 M6,-44 Q14,-66 26,-62" stroke="#1F3A68" stroke-width="3" fill="none"/>
-  <circle cx="-26" cy="-62" r="4" fill="#F2B705"/><circle cx="26" cy="-62" r="4" fill="#F2B705"/>
-  <path d="M-3,40 L0,62 L3,40Z" fill="#222"/><!-- pen nib tail -->
+  <path d="M0,-10 C-30,-70 -95,-70 -88,-20 C-84,8 -40,12 0,0Z" fill="#3A3A3A"/>
+  <path d="M0,-10 C30,-70 95,-70 88,-20 C84,8 40,12 0,0Z" fill="#3A3A3A"/>
+  <path d="M-8,-8 Q-45,-40 -76,-28 M8,-8 Q45,-40 76,-28" stroke="#6B6B6B" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M0,4 C-20,10 -60,30 -48,52 C-36,66 -10,40 0,14Z" fill="#E0A526"/>
+  <path d="M0,4 C20,10 60,30 48,52 C36,66 10,40 0,14Z" fill="#E0A526"/>
+  <ellipse cx="0" cy="8" rx="8" ry="34" fill="#1A1A1A"/>
+  <circle cx="0" cy="-30" r="12" fill="#1A1A1A"/>
+  <path d="M-4,-40 Q-12,-62 -24,-60 M4,-40 Q12,-62 24,-60" stroke="#1A1A1A" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <circle cx="-24" cy="-60" r="4" fill="#E0A526"/><circle cx="24" cy="-60" r="4" fill="#E0A526"/>
+  <path d="M-4,38 L0,62 L4,38Z" fill="#1A1A1A"/>
 </g>
 
-<!-- name tags -->
 <g font-weight="bold" text-anchor="middle">
-  <text x="380" y="815" font-size="34" fill="#1F3A68">META</text>
-  <text x="380" y="842" font-size="16" fill="#555">Fotografer · "Lihat lebih dalam"</text>
-  <text x="800" y="815" font-size="34" fill="#1B6E7E">NOIA</text>
-  <text x="800" y="842" font-size="16" fill="#555">Reporter · "Tanya, tulis, suarakan"</text>
-  <text x="1170" y="815" font-size="34" fill="#C8102E">KUPI</text>
-  <text x="1170" y="842" font-size="16" fill="#555">Maskot kupu-kupu kertas · simbol perubahan</text>
+  <text x="380" y="815" font-size="34" fill="#1A1A1A">META</text>
+  <text x="380" y="842" font-size="16" fill="#555">Jurnalis · sedang menulis, kamera siap di pinggang</text>
+  <text x="800" y="815" font-size="34" fill="#1A1A1A">NOIA</text>
+  <text x="800" y="842" font-size="16" fill="#555">Jurnalis · sedang memotret, catatan siap di saku</text>
+  <text x="1170" y="815" font-size="34" fill="#1A1A1A">KUPI</text>
+  <text x="1170" y="842" font-size="16" fill="#555">Maskot kupu-kupu · simbol perubahan</text>
 </g>
 
 <!-- palette -->
-<g transform="translate(60,890)" font-size="14" fill="#333">
-  <text x="0" y="-12" font-weight="bold" font-size="16">PALET WARNA</text>
-  <rect width="60" height="40" rx="6" fill="#1F3A68"/><text x="70" y="25">Navy #1F3A68</text>
-  <rect x="200" width="60" height="40" rx="6" fill="#F2B705"/><text x="270" y="25">Kuning Emas #F2B705</text>
-  <rect x="440" width="60" height="40" rx="6" fill="#C8102E"/><text x="510" y="25">Merah Sabbe #C8102E</text>
-  <rect x="680" width="60" height="40" rx="6" fill="#1B6E7E"/><text x="750" y="25">Teal #1B6E7E</text>
-  <rect x="880" width="60" height="40" rx="6" fill="#E0A979"/><text x="950" y="25">Kulit #E0A979</text>
-  <rect x="1070" width="60" height="40" rx="6" fill="#FBF7EE" stroke="#ccc"/><text x="1140" y="25">Kertas #FBF7EE</text>
+<g font-size="14" fill="#333">
+  <text x="60" y="878" font-weight="bold" font-size="15">PRIMER: HITAM PNUP + TURUNANNYA</text>
+  <rect x="60" y="888" width="50" height="34" rx="6" fill="#1A1A1A"/><text x="60" y="940">#1A1A1A</text>
+  <rect x="125" y="888" width="50" height="34" rx="6" fill="#3A3A3A"/><text x="125" y="940">#3A3A3A</text>
+  <rect x="190" y="888" width="50" height="34" rx="6" fill="#6B6B6B"/><text x="190" y="940">#6B6B6B</text>
+  <rect x="255" y="888" width="50" height="34" rx="6" fill="#BDBDBD"/><text x="255" y="940">#BDBDBD</text>
+
+  <text x="420" y="878" font-weight="bold" font-size="15">SEKUNDER</text>
+  <rect x="420" y="888" width="50" height="34" rx="6" fill="#E0A979"/><text x="420" y="940">Kulit</text>
+  <rect x="485" y="888" width="50" height="34" rx="6" fill="#6B4A3A"/><text x="485" y="940">Sepatu</text>
+  <rect x="550" y="888" width="50" height="34" rx="6" fill="#E0A526"/><text x="550" y="940">Aksen</text>
+
+  <text x="700" y="878" font-weight="bold" font-size="15">ATURAN</text>
+  <text x="700" y="900">• Putih/krem hanya untuk background, tidak dipakai di objek.</text>
+  <text x="700" y="920">• Tanpa outline, supaya tetap rapi saat di-zoom.</text>
+  <text x="700" y="940">• Emas hanya untuk motif sabbe (budaya Makassar) dan sayap Kupi.</text>
+  <text x="700" y="960">• Peran setara: kedua karakter membawa kamera dan buku catatan.</text>
 </g>
 </svg>
 </body></html>
